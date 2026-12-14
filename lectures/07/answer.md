@@ -79,47 +79,40 @@
 
 <!-- 基礎・実装・発展1・発展2のどれか1つに取り組めば完了です。 -->
 
-- 取り組んだレベル：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
-- 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- 取り組んだレベル：発展1
+- やったこと：APIの接続先を `gemini-3.5-flash-lite` に切り替えて出力の違いを確認した
+- AI ツールを使った箇所と、自分で確かめた範囲：Gemini API への接続コード、Secrets Manager と Lambda の権限設定、Terraform plan の読み方を AI に相談した。APIの直接呼び出し、planの差分、アプリの応答とLambdaのログは自分で確認した。
 - 気づき・疑問：
-
-### 実装 の記録
-
-<!-- 実装に取り組んだ場合だけ書きます。 -->
-
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方（実際に戻した場合はその結果）：
+   - Bedrock と Gemini では認証方法やリクエスト・レスポンスの形式が異なるため、Lambda 側でリクエストとレスポンスを変換する必要があった
+   - API キーは Secrets Manager に保存し、Lambda の実行ロールには対象のシークレットだけを読む権限を付けた。
+   - ログには入力と回答が残るため、個人情報や秘密を送らないよう注意する必要がある。
 
 ### 発展1 の記録
 
-<!-- 発展1 に取り組んだ場合だけ書きます。API キーは書きません。 -->
+- 接続先と、使ったモデル： `gemini-3.5-flash-lite`
+- API の仕様（認証・リクエストとレスポンスの形）： `POST /v1beta/models/{model}:generateContent`。`x-goog-api-key` ヘッダーで認証し、`contents` に `role`（`user` / `model`）と `parts` のテキストを入れて送る。回答は `candidates[0].content.parts` のテキスト、トークン数は `usageMetadata` で確認できる
+- API キーの渡し方： Secrets Manager の `simplechat/gemini-api-key` に保存し、Lambda の実行ロールにこのシークレットだけを読む `secretsmanager:GetSecretValue` 権限を付けた。シークレット ARN を環境変数 `GEMINI_API_KEY_SECRET_ARN` で Lambda に渡し、実行時にキーを取得する
+- 観測した失敗と、その原因・修正の根拠： 今回の確認では失敗なし
+- 動作の結果（Lambda のログなど）： 2回の質問に Gemini が回答し、ログにモデル名・リクエスト・レスポンス・トークン数が出た。1回目は入力2／出力11／合計13トークン、実行時間約2.70秒。2回目は入力20／出力246／合計266トークン、実行時間約1.59秒
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
-
-### 発展2 の記録
-
-<!-- 発展2 に取り組んだ場合だけ書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
-
-- 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
-- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
-- 2-2 使った AI と、指示（貼り付け）：
-- 2-2 ① デプロイの報告と、自分の判断：
-- 2-2 ② カナリアの状況の報告と、自分の判断：
-- 2-2 ③ 切り替えの報告と、自分の判断：
-- 2-2 AI の誤り・ルールに反した動き、自分で行った 2-1 との違い：
+```text
+$ aws logs tail /aws/lambda/simplechat-chat --since 2m --region us-east-1
+2026-12-14T03:54:46.887000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 INIT_START Runtime Version: python:3.14.mainline.v118  Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:eaebdc1115476ede1dce9876df554dcaaae527c20c43bd19bfeaa754e9eafb4d
+2026-12-14T03:54:47.266000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 START RequestId: 94ca2298-8957-4ccc-af53-d244d0a7e33e Version: $LATEST
+2026-12-14T03:54:47.269000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Processing message: よう
+2026-12-14T03:54:47.269000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Using model: gemini-3.5-flash-lite
+2026-12-14T03:54:47.269000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Calling Gemini generateContent API with payload: {"contents": [{"role": "user", "parts": [{"text": "よう"}]}], "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7, "topP": 0.9}}
+2026-12-14T03:54:49.962000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Gemini response: {"candidates": [{"content": {"parts": [{"text": "よう！元気？何か話したいことでもあった？", "thoughtSignature": "xxx"}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 2, "candidatesTokenCount": 11, "totalTokenCount": 13, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 2}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "iWgfa5PIKfHfytMP2tqouQc"}
+2026-12-14T03:54:49.964000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 END RequestId: 94ca2298-8957-4ccc-af53-d244d0a7e33e
+2026-12-14T03:54:49.964000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 REPORT RequestId: 94ca2298-8957-4ccc-af53-d244d0a7e33e Duration: 2697.95 ms    Billed Duration: 3073 ms        Memory Size: 128 MB     Max Memory Used: 91 MB  Init Duration: 375.04 ms
+2026-12-14T03:54:56.277000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 START RequestId: b75fea7b-8fe0-4a43-b70a-e4aebe3eeb88 Version: $LATEST
+2026-12-14T03:54:56.278000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Processing message: 人生について教えてくれい
+2026-12-14T03:54:56.278000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Using model: gemini-3.5-flash-lite
+2026-12-14T03:54:56.278000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Calling Gemini generateContent API with payload: {"contents": [{"role": "user", "parts": [{"text": "よう"}]}, {"role": "model", "parts": [{"text": "よう！元気？何か話したいことでもあった？"}]}, {"role": "user", "parts": [{"text": "人生について教えてくれい"}]}], "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7, "topP": 0.9}}
+2026-12-14T03:54:57.870000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 Gemini response: {"candidates": [{"content": {"parts": [{"text": "お、人生についてか！デカいテーマぶっ込んできたねぇ。\n\n一言で言うと、**「正解のないフリーゲーム」**みたいなもんかな。\n\n子供の頃は親や学校が決めた「メインクエスト」をこなしていけばいいんだけど、大人になると「さあ、ここから先は好きに生きろ！」放り出される。どこに行ってもいいし、何をやってもいい。\n\nだからこそ、\n* **迷うし**\n* **うまくいかなくて凹むし**\n* **「俺は何をやっているんだ…？」って虚無になる**\n\nこともある。\n\nでも逆に言えば、**「これをしなきゃいけない」っていう絶対的なルールもない**わけよ。\n\n人によって人生の目的は違う。\n* 美味しいものを食べて寝るために生きる奴もいれば、\n* 札束を数えるのが生きがいの奴もいるし、\n* 誰かを支えるために生きる奴もいる。\n\n君は今、人生のどのあたりにいる気分？\n暇つぶしでも、真面目な悩みでも、思ったことなんでも聞くよ。", "thoughtSignature": "xxx"}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 20, "candidatesTokenCount": 246, "totalTokenCount": 266, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 20}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "kGgfa9H5FtOio_UP_-vD8A8"}
+2026-12-14T03:54:57.872000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 END RequestId: b75fea7b-8fe0-4a43-b70a-e4aebe3eeb88
+2026-12-14T03:54:57.872000+00:00 2026/12/14/[$LATEST]b3bc1a7e37ea4028aa44932d9a827d30 REPORT RequestId: b75fea7b-8fe0-4a43-b70a-e4aebe3eeb88 Duration: 1593.99 ms    Billed Duration: 1594 ms        Memory Size: 128 MB     Max Memory Used: 91 MB
+```
 
 ## 片付け
 
