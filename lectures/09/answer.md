@@ -4,8 +4,8 @@
 
 ## 使った環境
 
-- 使った環境：open-quri（手元のパソコン / Codespaces） / Quri（quri.omnicamp.us）
-- 使ったモデル（open-quri のとき。トレースの `[versions]` の `model=`）：
+- 使った環境：open-quri（手元のパソコン / Codespaces）
+- 使ったモデル（open-quri のとき。トレースの `[versions]` の `model=`）： `gpt-5.6-luna`
 
 ## 質問と判定
 
@@ -13,22 +13,26 @@
 
 | # | 質問 | 判定（○・△・×） | 一言メモ |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | 演習用のブランチを作り直したいときのコマンドは？ | ○ | `grounded  申告 2 / 採用 2 / 外した 0` で正しく回答できている |
+| 2 | 宿題の締切はいつまで？ | ○ | `grounded  申告 2 / 採用 2 / 外した 0` で正しく回答できている |
+| 3 | どの場合に宿題が完了になる？ | ○ | `grounded  申告 2 / 採用 2 / 外した 0` で正しく回答できている |
 
-- 原因がありそうなところ（一言）：
-- 失敗の分類と件数：
+- 原因がありそうなところ（一言）：全ての質問で正しく検索、引用ができ、正しく回答できていた
+- 失敗の分類と件数：今回はなし
 
 ## 変更と前後の比較
 
 <!-- 実装・発展で書きます。基礎でも、演習の STEP 3 を行ったときは書いてかまいません。 -->
 
-- 変えた 1 か所：
-- 比べた質問：
-- 変更前の回答（要点）とトレースの `prompt=`：
-- 変更後の回答（要点）とトレースの `prompt=`：
+- 変えた 1 か所： `packages/chat-core/src/quri_chat_core/infrastructure/pydantic_ai_engine.py` に `Even when the materials support most of the answer, label any step, command, or recommendation that does not appear in the retrieved materials as a general-knowledge supplement.` の指示を追加した
+- 比べた質問： `演習用のブランチを作り直したいときのコマンドは？`
+- 変更前の回答（要点）とトレースの `prompt=`：`main` ブランチを最新化してから、既存の演習用ブランチを削除・再作成する方法を中心に説明。削除せずに切り替える方法も紹介している。`prompt=761a034bdf7d`
+- 変更後の回答（要点）とトレースの `prompt=`：演習用ブランチを再作成する方法として、main の最新状態から作る方法と、講義の開始タグから作る方法の2通りを説明。ブランチ削除時の注意点と、既存ブランチへの切り替え方法も補足している。`prompt=657aa0594389`
 - 違い（変わらなかった場合も、そのまま書く）：
+  - ツールコール：変更前は keyword_search → vector_search の2回だったが、変更後は keyword_search → vector_search → keyword_search の3回になった
+  - `answer basis`：変更前は `grounded  申告 2 / 採用 2 / 外した 0` だったが、変更後は `mixed  申告 2 / 採用 2 / 外した 0` になった
+  - `citations`：変更前は `第8回_演習資料 / 第8回 演習資料_予習用` だったが、変更後は `第8回_演習資料 / 第4回 演習講義資料 予習用` になった
+  - `answer`：変更前は `526字  21.7秒  入力 14,284 / 出力 557 トークン` だったが、変更後は `469字  25.7秒  入力 29,190 / 出力 683 トークン` になった
 
 ## 宿題
 
